@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("NEON_DATABASE_URL")
+}
+
+model Student {
+  cne              String           @id
+  nom              String
+  prenom           String
+  email            String           @unique
+  cni              String           @unique
+  filiere          String
+  adresse          String
+  passwordHash     String           @map("password_hash")
+  dateInscription  DateTime         @default(now()) @map("date_inscription")
+  twoFaEnabled     Boolean          @default(false) @map("two_fa_enabled")
+  twoFaSecret      String?          @map("two_fa_secret")
+  role             String           @default("etudiant")
+  status           String           @default("active")
+  
+  announcements    Announcement[]
+  sentMessages     Message[]        @relation("SentMessages")
+  receivedMessages Message[]        @relation("ReceivedMessages")
+
+  @@map("students")
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  cne         String
+  titre       String
+  description String
+  type        String
+  category    String?
+  datePub     DateTime @default(now()) @map("date_pub")
+  status      String   @default("active")
+  
+  student     Student  @relation(fields: [cne], references: [cne], onDelete: Cascade)
+
+  @@index([cne])
+  @@map("announcements")
+}
+
+model Message {
+  id           String   @id @default(cuid())
+  senderCne    String   @map("sender_cne")
+  receiverCne  String   @map("receiver_cne")
+  contenu      String
+  dateEnvoi    DateTime @default(now()) @map("date_envoi")
+  read         Boolean  @default(false)
+  
+  sender       Student  @relation("SentMessages", fields: [senderCne], references: [cne], onDelete: Cascade)
+  receiver     Student  @relation("ReceivedMessages", fields: [receiverCne], references: [cne], onDelete: Cascade)
+
+  @@index([senderCne])
+  @@index([receiverCne])
+  @@map("messages")
+}
